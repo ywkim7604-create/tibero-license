@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tibero 데모 라이선스 관리</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --color-bg:#ffffff;--color-bg-secondary:#f7f7f5;--color-bg-tertiary:#f0efea;
+  --color-text-primary:#1a1a18;--color-text-secondary:#6b6b67;--color-text-tertiary:#9b9b97;
+  --color-border-tertiary:rgba(0,0,0,0.12);--color-border-secondary:rgba(0,0,0,0.22);
+  --color-danger:#a32d2d;--color-danger-bg:#fcebeb;
+  --color-warning:#854f0b;--color-warning-bg:#faeeda;
+  --color-success:#3b6d11;--color-success-bg:#eaf3de;
+  --color-info:#185fa5;--color-info-bg:#e6f1fb;
+  --radius-md:8px;--radius-lg:12px;
+  --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+@media(prefers-color-scheme:dark){:root{
+  --color-bg:#1e1e1c;--color-bg-secondary:#2a2a28;--color-bg-tertiary:#323230;
+  --color-text-primary:#f0ede8;--color-text-secondary:#a0a09c;--color-text-tertiary:#6b6b67;
+  --color-border-tertiary:rgba(255,255,255,0.12);--color-border-secondary:rgba(255,255,255,0.22);
+  --color-danger:#f09595;--color-danger-bg:#501313;
+  --color-warning:#fac775;--color-warning-bg:#412402;
+  --color-success:#c0dd97;--color-success-bg:#173404;
+  --color-info:#85b7eb;--color-info-bg:#042c53;
+}}
+body{font-family:var(--font-sans);background:var(--color-bg-tertiary);color:var(--color-text-primary);min-height:100vh}
+.topbar{background:var(--color-bg);border-bottom:0.5px solid var(--color-border-tertiary);padding:0 2rem;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
+.topbar-title span{font-size:12px;font-weight:400;color:var(--color-text-secondary)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.sync-status{font-size:12px;color:var(--color-text-secondary);display:flex;align-items:center;gap:5px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#888}
+.sync-dot.ok{background:var(--color-success)}
+.sync-dot.syncing{background:var(--color-warning);animation:pulse 1s infinite}
+.sync-dot.error{background:var(--color-danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.container{max-width:1200px;margin:0 auto;padding:2rem 1.5rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.stat{background:var(--color-bg);border-radius:var(--radius-md);padding:1rem 1.25rem;border:0.5px solid var(--color-border-tertiary)}
+.stat-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:6px}
+.stat-value{font-size:26px;font-weight:500}
+.stat-value.danger{color:var(--color-danger)}.stat-value.warning{color:var(--color-warning)}.stat-value.success{color:var(--color-success)}
+.drop-zone{background:var(--color-bg);border:1.5px dashed var(--color-border-secondary);border-radius:var(--radius-lg);padding:2rem;text-align:center;cursor:pointer;margin-bottom:1.5rem;transition:background .15s}
+.drop-zone:hover,.drop-zone.drag{background:var(--color-bg-secondary)}
+.drop-zone b{font-size:14px;font-weight:500;display:block;margin-bottom:4px}
+.drop-zone p{font-size:13px;color:var(--color-text-secondary)}
+input[type=file]{display:none}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:1rem}
+.search-wrap{flex:1;position:relative}
+.search-wrap input{width:100%;padding:8px 10px 8px 34px;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--radius-md);background:var(--color-bg);color:var(--color-text-primary)}
+.search-wrap input:focus{outline:none;border-color:var(--color-border-secondary)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--color-text-tertiary);font-size:15px;pointer-events:none}
+select,button{padding:8px 12px;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--radius-md);background:var(--color-bg);color:var(--color-text-primary);cursor:pointer}
+select:focus,button:focus{outline:none}
+button:hover{background:var(--color-bg-secondary)}
+.export-bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:.5rem}
+.req-btn{border:0.5px solid var(--color-border-secondary)}
+.table-wrap{background:var(--color-bg);border:0.5px solid var(--color-border-tertiary);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:1.5rem}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:12px;font-weight:500;color:var(--color-text-secondary);text-align:left;padding:10px 14px;background:var(--color-bg-secondary);border-bottom:0.5px solid var(--color-border-tertiary)}
+td{font-size:13px;padding:11px 14px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:middle;color:var(--color-text-primary)}
+tr:last-child td{border-bottom:none}
+tr.row:hover td{background:var(--color-bg-secondary)}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--radius-md);font-weight:500}
+.badge-danger{background:var(--color-danger-bg);color:var(--color-danger)}
+.badge-warning{background:var(--color-warning-bg);color:var(--color-warning)}
+.badge-success{background:var(--color-success-bg);color:var(--color-success)}
+.badge-info{background:var(--color-info-bg);color:var(--color-info)}
+.dday{font-weight:500}.dday.red{color:var(--color-danger)}.dday.orange{color:var(--color-warning)}.dday.green{color:var(--color-success)}
+.empty{text-align:center;padding:3rem;color:var(--color-text-secondary);font-size:14px}
+.actions{display:flex;gap:6px}
+.icon-btn{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-md);border:0.5px solid var(--color-border-tertiary);background:transparent;cursor:pointer;color:var(--color-text-secondary);font-size:14px;padding:0}
+.icon-btn:hover{background:var(--color-bg-secondary)}
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.2);z-index:300;align-items:center;justify-content:center}
+.loading-overlay.show{display:flex}
+.loading-box{background:var(--color-bg);border-radius:var(--radius-lg);padding:1.25rem 2rem;font-size:14px;border:0.5px solid var(--color-border-tertiary)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:99}
+.overlay.open{display:block}
+.detail-panel{display:none;position:fixed;top:0;right:0;bottom:0;width:360px;background:var(--color-bg);border-left:0.5px solid var(--color-border-tertiary);padding:1.5rem;overflow-y:auto;z-index:100}
+.detail-panel.open{display:block}
+.detail-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.detail-header h2{font-size:15px;font-weight:500}
+.close-btn{cursor:pointer;color:var(--color-text-secondary);font-size:20px;background:none;border:none}
+.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:13px;gap:12px}
+.detail-row:last-child{border-bottom:none}
+.detail-key{color:var(--color-text-secondary);flex-shrink:0}
+.detail-val{color:var(--color-text-primary);text-align:right;word-break:break-all}
+textarea{width:100%;height:80px;font-size:13px;padding:8px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--radius-md);resize:vertical;background:var(--color-bg);color:var(--color-text-primary);font-family:var(--font-sans)}
+textarea:focus{outline:none;border-color:var(--color-border-secondary)}
+.fi{padding:7px 10px;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--radius-md);background:var(--color-bg);color:var(--color-text-primary);width:100%}
+.fi:focus{outline:none;border-color:var(--color-border-secondary)}
+.fi.miss{border-color:var(--color-danger)}
+.save-btn{margin-top:8px;font-size:13px;padding:7px 16px}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--color-bg);border:0.5px solid var(--color-border-secondary);border-radius:var(--radius-md);padding:10px 20px;font-size:13px;box-shadow:0 2px 12px rgba(0,0,0,.12);display:none;z-index:200;white-space:nowrap}
+.toast.show{display:block}
+.modal-wrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:150;align-items:center;justify-content:center}
+.modal-wrap.open{display:flex}
+.modal{background:var(--color-bg);border-radius:var(--radius-lg);border:0.5px solid var(--color-border-tertiary);width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;padding:1.75rem}
+.modal h2{font-size:16px;font-weight:500;margin-bottom:1.25rem}
+.modal-close{float:right;background:none;border:none;font-size:20px;cursor:pointer;color:var(--color-text-secondary);margin-top:-4px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.fl{font-size:12px;color:var(--color-text-secondary)}
+.mdivider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:1.25rem 0}
+.preview-box{background:var(--color-bg-secondary);border-radius:var(--radius-md);padding:1rem;font-size:11px;line-height:1.8;color:var(--color-text-primary);white-space:pre-wrap;word-break:break-all;border:0.5px solid var(--color-border-tertiary);max-height:260px;overflow-y:auto}
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.btn-p{padding:8px 18px;font-size:13px;border-radius:var(--radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-text-primary);color:var(--color-bg);cursor:pointer}
+.btn-p:hover{opacity:.85}
+.btn-s{padding:8px 18px;font-size:13px;border-radius:var(--radius-md);border:0.5px solid var(--color-border-tertiary);background:var(--color-bg);color:var(--color-text-primary);cursor:pointer}
+.btn-s:hover{background:var(--color-bg-secondary)}
+@media(max-width:768px){.stats{grid-template-columns:repeat(2,1fr)}.detail-panel{width:100%}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">
+    Tibero 데모 라이선스 관리
+    <span>by 엔키아 구매팀</span>
+  </div>
+  <div class="topbar-right">
+    <div class="sync-status">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">연결 중...</span>
+    </div>
+    <div style="font-size:12px;color:var(--color-text-secondary)" id="today-label"></div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-box" id="loading-msg">데이터 불러오는 중...</div>
+</div>
+
+<div class="container">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">전체 라이선스</div><div class="stat-value" id="s-total">-</div></div>
+    <div class="stat"><div class="stat-label">만료 임박 (14일 이내)</div><div class="stat-value warning" id="s-warn">-</div></div>
+    <div class="stat"><div class="stat-label">만료됨</div><div class="stat-value danger" id="s-expired">-</div></div>
+    <div class="stat"><div class="stat-label">정상</div><div class="stat-value success" id="s-ok">-</div></div>
+  </div>
+
+  <div class="drop-zone" id="drop-zone">
+    <b>XML 라이선스 파일 업로드</b>
+    <p>티맥스티베로에서 수신한 XML 파일을 드래그하거나 클릭하여 추가 (다중 선택 가능)</p>
+    <input type="file" id="file-input" accept=".xml" multiple>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">&#9906;</span>
+      <input type="text" id="search" placeholder="호스트명, 고객사, 고객명, Licensee 검색...">
+    </div>
+    <select id="filter-status">
+      <option value="">전체 상태</option>
+      <option value="expired">만료됨</option>
+      <option value="warn">임박 (14일)</option>
+      <option value="ok">정상</option>
+    </select>
+    <select id="filter-ver"><option value="">전체 버전</option></select>
+  </div>
+
+  <div class="export-bar">
+    <button class="req-btn" onclick="openReqModal()">+ 데모 라이선스 신청</button>
+    <button onclick="exportCSV()">CSV 내보내기</button>
+    <button onclick="loadAll()">&#8635; 새로고침</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <colgroup>
+        <col style="width:13%"><col style="width:10%"><col style="width:10%"><col style="width:9%">
+        <col style="width:9%"><col style="width:10%"><col style="width:8%"><col style="width:11%">
+        <col style="width:12%"><col style="width:8%">
+      </colgroup>
+      <thead><tr>
+        <th>호스트명</th><th>제품/버전</th><th>고객사</th><th>고객명</th>
+        <th>만료일</th><th>D-day</th><th>상태</th><th>Licensee</th><th>발급일</th><th>관리</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty-msg">데이터를 불러오는 중입니다...</div>
+  </div>
+</div>
+
+<!-- 신청 모달 -->
+<div class="modal-wrap" id="modal-wrap">
+  <div class="modal">
+    <button class="modal-close" onclick="closeReqModal()">&#10005;</button>
+    <h2>데모 라이선스 신청</h2>
+    <div class="fgrid">
+      <div class="fg"><label class="fl">신청자명 <span style="color:var(--color-danger)">*</span></label><input class="fi" id="rn" placeholder="예: 정재현" oninput="clrM(this)"></div>
+      <div class="fg"><label class="fl">신청자 이메일 <span style="color:var(--color-danger)">*</span></label><input class="fi" id="re" placeholder="예: jhjeong@nkia.co.kr" oninput="clrM(this)"></div>
+      <div class="fg"><label class="fl">연락처</label><input class="fi" id="rt" placeholder="예: 010-7109-2656" oninput="updPrev()"></div>
+      <div class="fg"><label class="fl">사용 용도 <span style="color:var(--color-danger)">*</span></label>
+        <select class="fi" id="rp" onchange="clrM(this)">
+          <option value="Develop">Develop (개발)</option><option value="Test">Test (테스트)</option>
+          <option value="POC">POC</option><option value="Demo">Demo (시연)</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">고객사 <span style="color:var(--color-danger)">*</span></label><input class="fi" id="rc" placeholder="예: 한국철도공사" oninput="clrM(this)"></div>
+      <div class="fg"><label class="fl">고객 담당자명</label><input class="fi" id="rcd" placeholder="예: 정재현" oninput="updPrev()"></div>
+      <div class="fg"><label class="fl">호스트명 <span style="color:var(--color-danger)">*</span></label><input class="fi" id="rh" placeholder="예: polestar-db01" oninput="clrM(this)"></div>
+      <div class="fg"><label class="fl">CPU 정보 <span style="color:var(--color-danger)">*</span></label><input class="fi" id="rcp" placeholder="예: 2CPU (16Core)" oninput="clrM(this)"></div>
+      <div class="fg"><label class="fl">제품 버전 <span style="color:var(--color-danger)">*</span></label><input class="fi" id="rv" placeholder="예: Tibero 5 SP1" oninput="clrM(this)"></div>
+      <div class="fg full"><label class="fl">추가 요청사항</label><input class="fi" id="rnote" placeholder="특이사항이 있으면 입력하세요" oninput="updPrev()"></div>
+    </div>
+    <hr class="mdivider">
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px">생성될 이메일 미리보기</div>
+    <div class="preview-box" id="preview-box"></div>
+    <div class="mactions">
+      <button class="btn-s" onclick="closeReqModal()">닫기</button>
+      <button class="btn-s" onclick="copyEmail()">본문 복사</button>
+      <button class="btn-p" onclick="openMailto()">메일 앱으로 열기</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-header">
+    <h2 id="detail-title">라이선스 상세</h2>
+    <button class="close-btn" id="close-btn">&#10005;</button>
+  </div>
+  <div id="detail-content"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbxAUT9Tkpb8Zi7r4IxtSyJCOPHPkHVpzjeq38cv4a54rayRv7E2rXeGwEsbVEyoqNxhxQ/exec';
+const today = new Date(); today.setHours(0,0,0,0);
+document.getElementById('today-label').textContent = '기준일: ' + today.toLocaleDateString('ko-KR');
+let licenses = [];
+
+/* ── API ── */
+function setSyncStatus(state, label){
+  document.getElementById('sync-dot').className = 'sync-dot ' + state;
+  document.getElementById('sync-label').textContent = label;
+}
+
+async function apiCall(params){
+  setSyncStatus('syncing','동기화 중...');
+  try {
+    let res;
+    if(params.action === 'getAll'){
+      res = await fetch(API + '?action=getAll');
+    } else {
+      res = await fetch(API, {method:'POST', body:JSON.stringify(params), headers:{'Content-Type':'text/plain'}});
+    }
+    const data = await res.json();
+    const t = new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    setSyncStatus('ok','동기화됨 ' + t);
+    return data;
+  } catch(e){
+    setSyncStatus('error','연결 오류');
+    throw e;
+  }
+}
+
+async function loadAll(){
+  showLoading('데이터 불러오는 중...');
+  try {
+    const data = await apiCall({action:'getAll'});
+    licenses = Array.isArray(data) ? data : [];
+    render();
+  } catch(e){
+    showToast('데이터를 불러오지 못했습니다.');
+    document.getElementById('empty-msg').textContent = '데이터를 불러오지 못했습니다. 새로고침을 눌러주세요.';
+  } finally { hideLoading(); }
+}
+
+async function saveLic(lic){
+  showLoading('저장 중...');
+  try {
+    await apiCall({action:'save', data:lic});
+    await loadAll();
+    showToast('저장되었습니다.');
+  } catch(e){ showToast('저장에 실패했습니다.'); }
+  finally { hideLoading(); }
+}
+
+async function delLicRemote(id){
+  showLoading('삭제 중...');
+  try {
+    await apiCall({action:'delete', id});
+    await loadAll();
+    showToast('삭제되었습니다.');
+  } catch(e){ showToast('삭제에 실패했습니다.'); }
+  finally { hideLoading(); }
+}
+
+/* ── XML 파싱 ── */
+function parseXML(text, filename){
+  const p = new DOMParser();
+  const doc = p.parseFromString(text,'text/xml');
+  const g = t => doc.querySelector(t)?.textContent?.trim()||'';
+  const issueRaw = g('issue_date');
+  const dur = parseInt(g('demo_duration')||'30');
+  const issueDate = issueRaw ? new Date(issueRaw.replace(/\//g,'-')) : null;
+  let expireDate = null;
+  if(issueDate && !isNaN(issueDate)){
+    expireDate = new Date(issueDate);
+    expireDate.setDate(expireDate.getDate() + dur);
+  }
+  return {
+    id: (g('serial_ID')||Date.now().toString())+'_'+(g('identified_by_host')||''),
+    host:g('identified_by_host'), product:g('product'),
+    version:doc.querySelector('product')?.getAttribute('version')||'',
+    serialId:g('serial_ID'), issueDate:issueRaw,
+    expireDate: expireDate?expireDate.toISOString().slice(0,10):'',
+    duration:dur, licensee:g('licensee'), edition:g('edition'),
+    type:g('type'), limitCpu:g('limit_cpu'),
+    customerCompany:'', customerName:'', memo:'',
+    filename, addedAt:new Date().toISOString(), signature:g('signature')
+  };
+}
+
+/* ── 날짜 ── */
+function getDday(s){ if(!s) return null; const e=new Date(s);e.setHours(0,0,0,0);return Math.ceil((e-today)/864e5); }
+function getSt(d){ return d===null?'unknown':d<0?'expired':d<=14?'warn':'ok'; }
+function ddayLbl(d){ if(d===null)return '-';if(d<0)return '만료 '+Math.abs(d)+'일 경과';if(d===0)return '오늘 만료';return 'D-'+d; }
+function badgeH(s){ const m={'expired':['badge-danger','만료됨'],'warn':['badge-warning','임박'],'ok':['badge-success','정상']}; const[c,t]=m[s]||['badge-info','알수없음']; return '<span class="badge '+c+'">'+t+'</span>'; }
+function ddayH(d){ if(d===null)return '-'; const c=d<0?'red':d<=14?'orange':'green'; return '<span class="dday '+c+'">'+ddayLbl(d)+'</span>'; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ── 렌더링 ── */
+function updateStats(){
+  let w=0,ex=0,ok=0;
+  licenses.forEach(l=>{ const s=getSt(getDday(l.expireDate)); if(s==='expired')ex++;else if(s==='warn')w++;else ok++; });
+  document.getElementById('s-total').textContent=licenses.length;
+  document.getElementById('s-warn').textContent=w;
+  document.getElementById('s-expired').textContent=ex;
+  document.getElementById('s-ok').textContent=ok;
+}
+
+function updateVerFilter(){
+  const sel=document.getElementById('filter-ver'),cur=sel.value;
+  const vers=[...new Set(licenses.map(l=>l.version).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">전체 버전</option>'+vers.map(v=>'<option value="'+v+'">'+v+'</option>').join('');
+  if(vers.includes(cur)) sel.value=cur;
+}
+
+function getFiltered(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const fs=document.getElementById('filter-status').value;
+  const fv=document.getElementById('filter-ver').value;
+  return licenses.filter(l=>{
+    const s=getSt(getDday(l.expireDate));
+    if(fs&&s!==fs) return false;
+    if(fv&&l.version!==fv) return false;
+    if(q&&![(l.host||''),(l.licensee||''),(l.serialId||''),(l.memo||''),(l.customerCompany||''),(l.customerName||'')].some(v=>v.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function render(){
+  updateStats(); updateVerFilter();
+  const list=getFiltered();
+  const tbody=document.getElementById('tbody');
+  const empty=document.getElementById('empty-msg');
+  if(!list.length){
+    tbody.innerHTML='';
+    empty.style.display='block';
+    empty.textContent=licenses.length?'검색 결과가 없습니다.':'XML 라이선스 파일을 업로드하면 목록이 표시됩니다.';
+    return;
+  }
+  empty.style.display='none';
+  const sorted=[...list].sort((a,b)=>(getDday(a.expireDate)??9999)-(getDday(b.expireDate)??9999));
+  tbody.innerHTML=sorted.map(lic=>{
+    const d=getDday(lic.expireDate),s=getSt(d);
+    return '<tr class="row">'
+      +'<td style="font-weight:500">'+esc(lic.host||'-')+'</td>'
+      +'<td>'+esc(lic.product||'Tibero')+' <span style="color:var(--color-text-secondary);font-size:11px">'+esc(lic.version)+'</span></td>'
+      +'<td style="font-size:12px">'+esc(lic.customerCompany||'-')+'</td>'
+      +'<td style="font-size:12px">'+esc(lic.customerName||'-')+'</td>'
+      +'<td style="font-size:12px">'+esc(lic.expireDate||'-')+'</td>'
+      +'<td>'+ddayH(d)+'</td>'
+      +'<td>'+badgeH(s)+'</td>'
+      +'<td style="font-size:12px;color:var(--color-text-secondary)">'+esc(lic.licensee||'-')+'</td>'
+      +'<td style="font-size:12px;color:var(--color-text-secondary)">'+esc(lic.issueDate||'-')+'</td>'
+      +'<td><div class="actions">'
+      +'<button class="icon-btn" onclick="showDetail(\''+esc(String(lic.id))+'\')">&#9776;</button>'
+      +'<button class="icon-btn" onclick="delLic(\''+esc(String(lic.id))+'\',event)">&#10005;</button>'
+      +'</div></td></tr>';
+  }).join('');
+}
+
+/* ── 상세 패널 ── */
+function showDetail(id){
+  const lic=licenses.find(l=>String(l.id)===String(id)); if(!lic) return;
+  const d=getDday(lic.expireDate),s=getSt(d);
+  document.getElementById('detail-title').textContent=lic.host||'라이선스 상세';
+  const rows=[
+    ['호스트명',lic.host],['제품',(lic.product||'Tibero')+' '+lic.version],
+    ['시리얼 ID',lic.serialId],['Edition',lic.edition],['Type',lic.type],
+    ['발급일',lic.issueDate],['만료일',lic.expireDate],['사용기간',lic.duration+'일'],
+    ['D-day',ddayLbl(d)],['상태',s==='expired'?'만료됨':s==='warn'?'임박':'정상'],
+    ['CPU 제한',lic.limitCpu],['Licensee',lic.licensee],
+    ['파일명',lic.filename],['등록일시',lic.addedAt?new Date(lic.addedAt).toLocaleString('ko-KR'):''],
+    ['Signature',lic.signature]
+  ];
+  const ist='width:100%;padding:6px 8px;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--radius-md);background:var(--color-bg);color:var(--color-text-primary)';
+  document.getElementById('detail-content').innerHTML=
+    rows.map(([k,v])=>'<div class="detail-row"><span class="detail-key">'+k+'</span><span class="detail-val">'+esc(v||'-')+'</span></div>').join('')
+    +'<div style="margin-top:1.25rem;display:flex;flex-direction:column;gap:10px">'
+    +'<div><div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:5px">고객사</div>'
+    +'<input id="cc-i" type="text" style="'+ist+'" placeholder="고객사명 입력" value="'+esc(lic.customerCompany||'')+'"></div>'
+    +'<div><div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:5px">고객명</div>'
+    +'<input id="cn-i" type="text" style="'+ist+'" placeholder="고객명 입력" value="'+esc(lic.customerName||'')+'"></div>'
+    +'<div><div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:5px">메모</div>'
+    +'<textarea id="memo-ta" placeholder="담당자 메모를 입력하세요">'+esc(lic.memo||'')+'</textarea></div>'
+    +'<button class="save-btn" onclick="saveDetail(\''+esc(String(id))+'\')">저장</button>'
+    +'</div>';
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+
+async function saveDetail(id){
+  const lic=licenses.find(l=>String(l.id)===String(id)); if(!lic) return;
+  lic.customerCompany=document.getElementById('cc-i').value.trim();
+  lic.customerName=document.getElementById('cn-i').value.trim();
+  lic.memo=document.getElementById('memo-ta').value;
+  document.getElementById('detail-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  await saveLic(lic);
+}
+
+async function delLic(id,e){
+  e.stopPropagation();
+  if(!confirm('이 라이선스를 삭제하시겠습니까?')) return;
+  await delLicRemote(id);
+}
+
+/* ── 파일 업로드 ── */
+function handleFiles(files){
+  const xmlFiles=Array.from(files).filter(f=>f.name.toLowerCase().endsWith('.xml'));
+  if(!xmlFiles.length){ showToast('XML 파일만 업로드 가능합니다.'); return; }
+  let done=0, dup=0;
+  xmlFiles.forEach(file=>{
+    const reader=new FileReader();
+    reader.onload=async e=>{
+      const lic=parseXML(e.target.result,file.name);
+      if(licenses.find(l=>String(l.serialId)===String(lic.serialId)&&String(l.host)===String(lic.host))){
+        dup++; done++;
+        if(done>=xmlFiles.length && dup>0) showToast(dup+'건은 이미 등록된 항목입니다.');
+      } else {
+        await saveLic(lic);
+        done++;
+      }
+    };
+    reader.readAsText(file,'ISO-8859-1');
+  });
+}
+
+/* ── CSV ── */
+function exportCSV(){
+  if(!licenses.length){ showToast('내보낼 데이터가 없습니다.'); return; }
+  const hdr=['호스트명','제품','버전','고객사','고객명','시리얼ID','발급일','만료일','D-day','상태','Licensee','CPU제한','파일명','메모'];
+  const rows=licenses.map(l=>{
+    const d=getDday(l.expireDate),s=getSt(d);
+    return [l.host,l.product,l.version,l.customerCompany||'',l.customerName||'',l.serialId,l.issueDate,l.expireDate,ddayLbl(d),
+      s==='expired'?'만료됨':s==='warn'?'임박':'정상',l.licensee,l.limitCpu,l.filename,l.memo||'']
+      .map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',');
+  });
+  const csv='\uFEFF'+[hdr.join(','),...rows].join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='tibero_licenses_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+  showToast('CSV 파일로 내보냈습니다.');
+}
+
+/* ── 신청 모달 ── */
+function openReqModal(){ document.getElementById('modal-wrap').classList.add('open'); updPrev(); }
+function closeReqModal(){ document.getElementById('modal-wrap').classList.remove('open'); }
+document.getElementById('modal-wrap').addEventListener('click',function(e){ if(e.target===this) closeReqModal(); });
+
+function fv(id){ return document.getElementById(id)?.value?.trim()||''; }
+function clrM(el){ el.classList.remove('miss'); updPrev(); }
+
+function buildBody(){
+  const n=fv('rn'),em=fv('re'),tel=fv('rt'),pur=fv('rp'),cust=fv('rc'),cname=fv('rcd'),h=fv('rh'),cpu=fv('rcp'),ver=fv('rv'),note=fv('rnote');
+  return `안녕하세요.
+엔키아 ${n||'(신청자명)'}입니다.
+
+${ver||'(제품 버전)'} 데모 라이선스 발급을 요청드립니다.
+아래 내용을 확인하시어 발급 부탁드립니다.
+
+■ 신청 정보
+ - 신청자명 : ${n||'-'}
+ - 신청자 이메일 : ${em||'-'}
+ - 연락처 : ${tel||'-'}
+ - 사용 용도 : ${pur}
+ - 제품 버전 : ${ver||'-'}
+ - 고객사 : ${cust||'-'}${cname?' / '+cname:''}
+
+■ 호스트 정보
+ - 호스트명 : ${h||'-'}
+ - CPU 정보 : ${cpu||'-'}
+
+${note?'■ 추가 요청사항\n '+note:''}
+
+감사합니다.
+
+${n||'(신청자명)'}
+엔키아`;
+}
+
+function updPrev(){ const b=document.getElementById('preview-box'); if(b) b.textContent=buildBody(); }
+
+function validateReq(){
+  const fields=[{id:'rn',l:'신청자명'},{id:'re',l:'신청자 이메일'},{id:'rp',l:'사용 용도'},{id:'rc',l:'고객사'},{id:'rh',l:'호스트명'},{id:'rcp',l:'CPU 정보'},{id:'rv',l:'제품 버전'}];
+  const missing=[];
+  fields.forEach(({id,l})=>{ const el=document.getElementById(id); if(!el) return; if(!el.value.trim()){el.classList.add('miss');missing.push(l);}else el.classList.remove('miss'); });
+  if(missing.length){ showToast('필수 항목을 입력하세요: '+missing.join(', ')); return false; }
+  return true;
+}
+
+function copyEmail(){
+  if(!validateReq()) return;
+  const body=buildBody();
+  if(navigator.clipboard){ navigator.clipboard.writeText(body).then(()=>showToast('이메일 본문이 복사되었습니다.')); }
+  else { const ta=document.createElement('textarea');ta.value=body;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('이메일 본문이 복사되었습니다.'); }
+}
+
+function openMailto(){
+  if(!validateReq()) return;
+  const subj=`[엔키아] ${fv('rv')} 데모 라이선스 신청${fv('rc')?' - '+fv('rc'):''}${fv('rh')?' ('+fv('rh')+')':''}`;
+  window.location.href=`mailto:tmaxtibero_lic@tibero.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(buildBody())}`;
+}
+
+/* ── UI 헬퍼 ── */
+function showLoading(msg){ document.getElementById('loading-msg').textContent=msg; document.getElementById('loading-overlay').classList.add('show'); }
+function hideLoading(){ document.getElementById('loading-overlay').classList.remove('show'); }
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+
+document.getElementById('close-btn').onclick=()=>{ document.getElementById('detail-panel').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); };
+document.getElementById('overlay').onclick=()=>{ document.getElementById('detail-panel').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); };
+const dz=document.getElementById('drop-zone'),fi=document.getElementById('file-input');
+dz.addEventListener('click',()=>fi.click());
+fi.addEventListener('change',e=>{ handleFiles(e.target.files); fi.value=''; });
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');handleFiles(e.dataTransfer.files)});
+document.getElementById('search').addEventListener('input',render);
+document.getElementById('filter-status').addEventListener('change',render);
+document.getElementById('filter-ver').addEventListener('change',render);
+
+loadAll();
+</script>
+</body>
+</html>
